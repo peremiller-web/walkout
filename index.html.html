@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Walkout</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-card: #151b2e;
+    --bg-elev: #1e2540;
+    --accent: #ffd23f;
+    --accent-hot: #ff6b35;
+    --spotify: #1db954;
+    --text: #f5f5f0;
+    --text-dim: #8a92a8;
+    --border: #252b45;
+    --success: #4ade80;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .app { max-width: 520px; margin: 0 auto; padding: 20px 16px 100px; min-height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-top: 8px; }
+  .title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .title .accent { color: var(--accent); }
+  .subtitle { font-size: 12px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+  .icon-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); width: 42px; height: 42px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .icon-btn:active { transform: scale(0.95); }
+  .status { border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .status.warn { background: rgba(255, 210, 63, 0.08); border: 1px solid rgba(255, 210, 63, 0.3); }
+  .status.ok { background: rgba(29, 185, 84, 0.08); border: 1px solid rgba(29, 185, 84, 0.3); }
+  .status.error { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .status.ok .status-dot { background: var(--spotify); box-shadow: 0 0 12px var(--spotify); }
+  .status.warn .status-dot { background: var(--accent); }
+  .status.error .status-dot { background: var(--danger); }
+  .status-text { flex: 1; min-width: 0; }
+  .status-title { font-weight: 600; font-size: 14px; }
+  .status-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .status button { background: var(--accent); color: #000; border: none; font-weight: 700; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; flex-shrink: 0; }
+  .status.ok button { background: var(--bg-elev); color: var(--text); }
+  .now-playing { background: linear-gradient(135deg, var(--accent-hot), #c2410c); border-radius: 20px; padding: 20px; margin-bottom: 24px; display: none; animation: slideIn 0.3s ease-out; }
+  .now-playing.active { display: block; }
+  @keyframes slideIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .np-label { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.85); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .np-pulse { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .np-name { font-size: 26px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .np-song { font-size: 14px; color: rgba(255,255,255,0.9); margin-bottom: 16px; }
+  .stop-btn { width: 100%; background: rgba(0,0,0,0.25); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase; }
+  .stop-btn:active { transform: scale(0.98); }
+  .roster-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .roster-header h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+  .roster-header .count { font-size: 13px; color: var(--text-dim); }
+  .roster { display: grid; gap: 10px; }
+  .player { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: all 0.15s; text-align: left; width: 100%; color: var(--text); font-family: inherit; }
+  .player:active { transform: scale(0.98); }
+  .player:hover { border-color: var(--accent); }
+  .player.incomplete { opacity: 0.55; }
+  .player.playing { border-color: var(--accent-hot); background: rgba(255, 107, 53, 0.08); box-shadow: 0 0 0 1px var(--accent-hot); }
+  .jersey { width: 44px; height: 44px; border-radius: 12px; background: var(--bg-elev); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: var(--accent); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .player-info { flex: 1; min-width: 0; }
+  .player-name { font-size: 17px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-song { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-song.missing { color: var(--danger); font-style: italic; }
+  .play-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; padding-left: 2px; }
+  .player.incomplete .play-icon { background: var(--border); color: var(--text-dim); }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-dim); }
+  .empty p { margin-bottom: 8px; }
+  .add-btn { background: var(--accent); color: #000; border: none; padding: 16px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; width: 100%; margin-top: 16px; letter-spacing: 0.02em; font-family: inherit; }
+  .add-btn:active { transform: scale(0.98); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+  .modal-backdrop.active { display: flex; }
+  .modal { background: var(--bg-card); width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); animation: slideUp 0.25s ease-out; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal h3 { font-size: 20px; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .modal .hint { font-size: 13px; color: var(--text-dim); margin-bottom: 20px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 6px; font-weight: 700; }
+  .field input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 14px; border-radius: 10px; font-size: 16px; font-family: inherit; }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  .field .help { font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  .field .help code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: "SF Mono", Monaco, monospace; }
+  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-spotify { background: var(--spotify); color: #fff; }
+  .btn-ghost { background: var(--bg-elev); color: var(--text); }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .btn:active { transform: scale(0.98); }
+  .settings-section { background: var(--bg-elev); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .settings-section h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 10px; font-weight: 700; }
+  .settings-section p { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  .settings-section code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: "SF Mono", Monaco, monospace; word-break: break-all; color: var(--text); }
+  .device-list { display: grid; gap: 8px; margin-top: 10px; }
+  .device-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text); font-family: inherit; text-align: left; width: 100%; font-size: 14px; }
+  .device-item.active { border-color: var(--spotify); background: rgba(29, 185, 84, 0.08); }
+  .device-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
+  .device-item.active .dot { background: var(--spotify); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 200; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; }
+  .toast.error { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <div class="title">WALK<span class="accent">OUT</span></div>
+      <div class="subtitle" id="team-name">Tap to set team name</div>
+    </div>
+    <button class="icon-btn" id="settings-btn" aria-label="Settings">⚙</button>
+  </header>
+
+  <div class="status warn" id="status-banner">
+    <div class="status-dot"></div>
+    <div class="status-text">
+      <div class="status-title" id="status-title">Setup needed</div>
+      <div class="status-sub" id="status-sub">Open settings to configure Spotify</div>
+    </div>
+    <button id="status-btn">Setup</button>
+  </div>
+
+  <div class="now-playing" id="now-playing">
+    <div class="np-label"><span class="np-pulse"></span>Now walking up</div>
+    <div class="np-name" id="np-name">—</div>
+    <div class="np-song" id="np-song">—</div>
+    <button class="stop-btn" id="stop-btn">■ STOP</button>
+  </div>
+
+  <div class="roster-header">
+    <h2>Roster</h2>
+    <div class="count" id="roster-count">0 players</div>
+  </div>
+
+  <div class="roster" id="roster"></div>
+
+  <button class="add-btn" id="add-btn">+ Add player</button>
+</div>
+
+<div class="modal-backdrop" id="player-modal">
+  <div class="modal">
+    <h3 id="modal-title">Add player</h3>
+    <p class="hint">Long-press a player on the main screen to edit later.</p>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="f-name" placeholder="Sophia" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label>Jersey # (optional)</label>
+      <input type="text" id="f-jersey" placeholder="12" inputmode="numeric" maxlength="3" />
+    </div>
+    <div class="field">
+      <label>Spotify track URL</label>
+      <input type="text" id="f-url" placeholder="https://open.spotify.com/track/..." autocomplete="off" />
+      <div class="help">In Spotify: tap <code>⋯</code> on a song → Share → Copy Song Link.</div>
+    </div>
+    <div class="time-row">
+      <div class="field">
+        <label>Start at</label>
+        <input type="text" id="f-start" placeholder="0:47" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label>Song name (display)</label>
+        <input type="text" id="f-title" placeholder="Thunderstruck" autocomplete="off" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-btn">Save</button>
+    </div>
+    <button class="btn btn-danger" id="delete-btn" style="width: 100%; margin-top: 10px; display: none;">Remove player</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal">
+    <h3>Settings</h3>
+    <p class="hint">Spotify connection and team configuration.</p>
+    <div class="field">
+      <label>Team name</label>
+      <input type="text" id="s-team" placeholder="Thunder Cats" />
+    </div>
+    <div class="settings-section">
+      <h4>Spotify Client ID</h4>
+      <div class="field" style="margin: 0;">
+        <input type="text" id="s-client-id" placeholder="Paste from developer.spotify.com" autocomplete="off" />
+        <div class="help">Get this from your Spotify Developer Dashboard. See setup guide below.</div>
+      </div>
+    </div>
+    <div class="settings-section" id="connection-section">
+      <h4>Connection</h4>
+      <div id="connection-status" style="margin-bottom: 10px;"></div>
+      <button class="btn btn-spotify" id="connect-btn" style="width: 100%;">Connect Spotify</button>
+    </div>
+    <div class="settings-section" id="device-section" style="display: none;">
+      <h4>Playback device</h4>
+      <p style="margin-bottom: 8px;">Select which Spotify device should play. <strong>If your iPhone isn't here, open Spotify and play any track for 1 second to wake it up, then tap refresh.</strong></p>
+      <div class="device-list" id="device-list"></div>
+      <button class="btn btn-ghost" id="refresh-devices" style="width: 100%; margin-top: 10px;">Refresh devices</button>
+    </div>
+    <div class="settings-section">
+      <h4>Setup guide</h4>
+      <p>
+        <strong>1.</strong> Go to <code>developer.spotify.com/dashboard</code><br>
+        <strong>2.</strong> Click "Create app"<br>
+        <strong>3.</strong> Name + description: anything<br>
+        <strong>4.</strong> Redirect URI: paste this exact URL:<br>
+        <code id="redirect-uri-display" style="display: block; margin: 6px 0; padding: 6px;"></code>
+        <strong>5.</strong> Check "Web API". Save.<br>
+        <strong>6.</strong> Copy the Client ID and paste above.<br>
+        <strong>7.</strong> Click "Save" then "Connect Spotify".
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="s-cancel">Close</button>
+      <button class="btn btn-primary" id="s-save">Save</button>
+    </div>
+    <button class="btn btn-danger" id="s-reset" style="width: 100%; margin-top: 10px;">Reset all data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'walkout-app-v2';
+const TOKEN_KEY = 'walkout-spotify-tokens';
+const SCOPES = 'user-modify-playback-state user-read-playback-state';
+
+let state = { team: '', clientId: '', selectedDeviceId: null, players: [] };
+let tokens = null;
+let devices = [];
+let playingId = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+    const tokenRaw = localStorage.getItem(TOKEN_KEY);
+    if (tokenRaw) tokens = JSON.parse(tokenRaw);
+  } catch(e) { console.error('Load error', e); }
+}
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {} }
+function saveTokens() {
+  try {
+    if (tokens) localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch(e) {}
+}
+
+function parseTimeToMs(str) {
+  if (!str) return 0;
+  str = str.trim();
+  if (str.includes(':')) {
+    const parts = str.split(':').map(n => parseInt(n, 10) || 0);
+    return (parts[0] * 60 + (parts[1] || 0)) * 1000;
+  }
+  return (parseInt(str, 10) || 0) * 1000;
+}
+function msToTime(ms) {
+  const s = Math.round(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function extractTrackId(url) {
+  if (!url) return null;
+  const m = url.match(/track\/([a-zA-Z0-9]+)/);
+  return m ? m[1] : null;
+}
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+function getRedirectUri() { return window.location.origin + window.location.pathname; }
+
+async function generatePKCE() {
+  const verifier = (() => {
+    const arr = new Uint8Array(64);
+    crypto.getRandomValues(arr);
+    return btoa(String.fromCharCode(...arr)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  })();
+  const data = new TextEncoder().encode(verifier);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(hash)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  return { verifier, challenge };
+}
+
+async function startSpotifyAuth() {
+  if (!state.clientId) { toast('Set Client ID first', true); return; }
+  const { verifier, challenge } = await generatePKCE();
+  sessionStorage.setItem('pkce_verifier', verifier);
+  const params = new URLSearchParams({
+    client_id: state.clientId,
+    response_type: 'code',
+    redirect_uri: getRedirectUri(),
+    scope: SCOPES,
+    code_challenge_method: 'S256',
+    code_challenge: challenge
+  });
+  window.location.href = 'https://accounts.spotify.com/authorize?' + params;
+}
+
+async function handleAuthCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const error = params.get('error');
+  if (error) {
+    toast('Spotify auth error: ' + error, true);
+    history.replaceState({}, '', getRedirectUri());
+    return;
+  }
+  if (!code) return;
+  const verifier = sessionStorage.getItem('pkce_verifier');
+  if (!verifier) {
+    toast('Missing PKCE verifier — try again', true);
+    history.replaceState({}, '', getRedirectUri());
+    return;
+  }
+  try {
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: state.clientId,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: getRedirectUri(),
+        code_verifier: verifier
+      })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    tokens = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + (data.expires_in * 1000)
+    };
+    saveTokens();
+    sessionStorage.removeItem('pkce_verifier');
+    history.replaceState({}, '', getRedirectUri());
+    toast('Connected to Spotify');
+    updateStatus();
+  } catch (e) {
+    toast('Auth failed: ' + e.message, true);
+    history.replaceState({}, '', getRedirectUri());
+  }
+}
+
+async function refreshAccessToken() {
+  if (!tokens || !tokens.refresh_token) return false;
+  try {
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: state.clientId,
+        grant_type: 'refresh_token',
+        refresh_token: tokens.refresh_token
+      })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    tokens.access_token = data.access_token;
+    tokens.expires_at = Date.now() + (data.expires_in * 1000);
+    if (data.refresh_token) tokens.refresh_token = data.refresh_token;
+    saveTokens();
+    return true;
+  } catch (e) { return false; }
+}
+
+async function ensureValidToken() {
+  if (!tokens) return false;
+  if (Date.now() < tokens.expires_at - 60000) return true;
+  return await refreshAccessToken();
+}
+
+function disconnectSpotify() {
+  tokens = null;
+  saveTokens();
+  state.selectedDeviceId = null;
+  save();
+  updateStatus();
+  toast('Disconnected');
+}
+
+async function spotifyFetch(url, options = {}) {
+  if (!await ensureValidToken()) throw new Error('Not authenticated');
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      'Authorization': 'Bearer ' + tokens.access_token,
+      'Content-Type': 'application/json'
+    }
+  });
+  if (res.status === 401) {
+    if (await refreshAccessToken()) return spotifyFetch(url, options);
+    throw new Error('Authentication expired');
+  }
+  return res;
+}
+
+async function fetchDevices() {
+  try {
+    const res = await spotifyFetch('https://api.spotify.com/v1/me/player/devices');
+    if (!res.ok) throw new Error('Could not get devices');
+    const data = await res.json();
+    devices = data.devices || [];
+    renderDevices();
+    return devices;
+  } catch (e) {
+    toast('Could not load devices: ' + e.message, true);
+    return [];
+  }
+}
+
+async function transferPlayback(deviceId) {
+  try {
+    await spotifyFetch('https://api.spotify.com/v1/me/player', {
+      method: 'PUT',
+      body: JSON.stringify({ device_ids: [deviceId], play: false })
+    });
+    state.selectedDeviceId = deviceId;
+    save();
+    return true;
+  } catch (e) { return false; }
+}
+
+async function playTrack(trackId, positionMs) {
+  if (!tokens) { toast('Not connected to Spotify', true); return false; }
+  if (devices.length === 0) await fetchDevices();
+  if (devices.length === 0) {
+    toast('No Spotify device found. Open Spotify on your phone.', true);
+    return false;
+  }
+  let deviceId = state.selectedDeviceId;
+  if (!deviceId || !devices.find(d => d.id === deviceId)) {
+    const active = devices.find(d => d.is_active);
+    deviceId = (active || devices[0]).id;
+  }
+  try {
+    const url = 'https://api.spotify.com/v1/me/player/play?device_id=' + encodeURIComponent(deviceId);
+    const res = await spotifyFetch(url, {
+      method: 'PUT',
+      body: JSON.stringify({ uris: ['spotify:track:' + trackId], position_ms: positionMs || 0 })
+    });
+    if (res.status === 404) {
+      await fetchDevices();
+      if (devices.length > 0) {
+        const fallback = devices[0].id;
+        const retry = await spotifyFetch(
+          'https://api.spotify.com/v1/me/player/play?device_id=' + encodeURIComponent(fallback),
+          { method: 'PUT', body: JSON.stringify({ uris: ['spotify:track:' + trackId], position_ms: positionMs || 0 }) }
+        );
+        if (!retry.ok && retry.status !== 204) throw new Error('Playback failed');
+        return true;
+      }
+      throw new Error('Device unavailable. Open Spotify and play any song for 1 sec.');
+    }
+    if (!res.ok && res.status !== 204) {
+      const txt = await res.text();
+      throw new Error(txt || ('HTTP ' + res.status));
+    }
+    return true;
+  } catch (e) {
+    toast(e.message, true);
+    return false;
+  }
+}
+
+async function pausePlayback() {
+  try {
+    await spotifyFetch('https://api.spotify.com/v1/me/player/pause', { method: 'PUT' });
+    return true;
+  } catch (e) { return false; }
+}
+
+function render() {
+  document.getElementById('team-name').textContent = state.team || 'Tap to set team name';
+  document.getElementById('roster-count').textContent =
+    state.players.length + ' player' + (state.players.length === 1 ? '' : 's');
+  const roster = document.getElementById('roster');
+  roster.innerHTML = '';
+  if (state.players.length === 0) {
+    roster.innerHTML = '<div class="empty"><p style="font-size: 16px; font-weight: 600; color: var(--text);">No players yet</p><p style="font-size: 13px;">Tap "Add player" below to get started.</p></div>';
+    return;
+  }
+  state.players.forEach(p => {
+    const complete = p.trackId && p.startMs !== undefined;
+    const btn = document.createElement('button');
+    btn.className = 'player' + (complete ? '' : ' incomplete') + (p.id === playingId ? ' playing' : '');
+    btn.innerHTML = '<div class="jersey">' + escapeHtml(p.jersey || '#') + '</div>' +
+      '<div class="player-info">' +
+        '<div class="player-name">' + escapeHtml(p.name) + '</div>' +
+        '<div class="player-song ' + (complete ? '' : 'missing') + '">' +
+          (complete ? escapeHtml(p.songTitle || 'Spotify track') + ' · ' + msToTime(p.startMs) : 'No song set — long-press to edit') +
+        '</div>' +
+      '</div>' +
+      '<div class="play-icon">▶</div>';
+    btn.addEventListener('click', () => handlePlayerTap(p));
+    let pressTimer;
+    btn.addEventListener('touchstart', () => {
+      pressTimer = setTimeout(() => openPlayerModal(p), 600);
+    }, { passive: true });
+    btn.addEventListener('touchend', () => clearTimeout(pressTimer));
+    btn.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    btn.addEventListener('contextmenu', (e) => { e.preventDefault(); openPlayerModal(p); });
+    roster.appendChild(btn);
+  });
+}
+
+function renderDevices() {
+  const list = document.getElementById('device-list');
+  if (devices.length === 0) {
+    list.innerHTML = '<p style="color: var(--text-dim); font-size: 13px; padding: 8px 0;">No devices found. Open Spotify on your phone and play any song for 1 second.</p>';
+    return;
+  }
+  list.innerHTML = '';
+  devices.forEach(d => {
+    const isSelected = d.id === state.selectedDeviceId || (!state.selectedDeviceId && d.is_active);
+    const btn = document.createElement('button');
+    btn.className = 'device-item' + (isSelected ? ' active' : '');
+    btn.innerHTML = '<div class="dot"></div><div><div style="font-weight: 600;">' + escapeHtml(d.name) + '</div><div style="font-size: 12px; color: var(--text-dim);">' + escapeHtml(d.type) + (d.is_active ? ' · active' : '') + '</div></div>';
+    btn.addEventListener('click', async () => {
+      const ok = await transferPlayback(d.id);
+      if (ok) { await fetchDevices(); toast('Now using: ' + d.name); }
+      else { toast('Could not switch device', true); }
+    });
+    list.appendChild(btn);
+  });
+}
+
+function updateStatus() {
+  const banner = document.getElementById('status-banner');
+  const title = document.getElementById('status-title');
+  const sub = document.getElementById('status-sub');
+  const btn = document.getElementById('status-btn');
+  if (!state.clientId) {
+    banner.className = 'status warn';
+    title.textContent = 'Setup needed';
+    sub.textContent = 'Open settings to add Spotify Client ID';
+    btn.textContent = 'Setup';
+  } else if (!tokens) {
+    banner.className = 'status warn';
+    title.textContent = 'Not connected';
+    sub.textContent = 'Tap Connect to log in to Spotify';
+    btn.textContent = 'Connect';
+  } else {
+    banner.className = 'status ok';
+    title.textContent = 'Spotify connected';
+    sub.textContent = 'Open Spotify on phone, play any song for 1 sec, then tap a player';
+    btn.textContent = 'Settings';
+  }
+}
+
+async function handlePlayerTap(p) {
+  if (!p.trackId || p.startMs === undefined) { openPlayerModal(p); return; }
+  if (!tokens) { toast('Connect to Spotify first', true); openSettings(); return; }
+  playingId = p.id;
+  document.getElementById('now-playing').classList.add('active');
+  document.getElementById('np-name').textContent = p.name + (p.jersey ? ' · #' + p.jersey : '');
+  document.getElementById('np-song').textContent = (p.songTitle || 'Spotify track') + ' · from ' + msToTime(p.startMs);
+  render();
+  const ok = await playTrack(p.trackId, p.startMs);
+  if (!ok) {
+    playingId = null;
+    document.getElementById('now-playing').classList.remove('active');
+    render();
+  }
+}
+
+document.getElementById('stop-btn').addEventListener('click', async () => {
+  playingId = null;
+  document.getElementById('now-playing').classList.remove('active');
+  render();
+  await pausePlayback();
+});
+
+let editingId = null;
+function openPlayerModal(player) {
+  editingId = player ? player.id : null;
+  document.getElementById('modal-title').textContent = player ? 'Edit player' : 'Add player';
+  document.getElementById('f-name').value = player ? player.name : '';
+  document.getElementById('f-jersey').value = player ? (player.jersey || '') : '';
+  document.getElementById('f-url').value = player && player.trackId ? 'https://open.spotify.com/track/' + player.trackId : '';
+  document.getElementById('f-start').value = player && player.startMs !== undefined ? msToTime(player.startMs) : '';
+  document.getElementById('f-title').value = player ? (player.songTitle || '') : '';
+  document.getElementById('delete-btn').style.display = player ? 'block' : 'none';
+  document.getElementById('player-modal').classList.add('active');
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+function closePlayerModal() {
+  document.getElementById('player-modal').classList.remove('active');
+  editingId = null;
+}
+
+document.getElementById('add-btn').addEventListener('click', () => openPlayerModal(null));
+document.getElementById('cancel-btn').addEventListener('click', closePlayerModal);
+document.getElementById('player-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'player-modal') closePlayerModal();
+});
+
+document.getElementById('save-btn').addEventListener('click', () => {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Name required', true); return; }
+  const jersey = document.getElementById('f-jersey').value.trim();
+  const url = document.getElementById('f-url').value.trim();
+  const trackId = extractTrackId(url);
+  const startMs = parseTimeToMs(document.getElementById('f-start').value);
+  const songTitle = document.getElementById('f-title').value.trim();
+  if (url && !trackId) { toast('Invalid Spotify URL', true); return; }
+  const data = { name, jersey, trackId, startMs, songTitle };
+  if (editingId) {
+    const p = state.players.find(x => x.id === editingId);
+    Object.assign(p, data);
+  } else {
+    state.players.push(Object.assign({ id: uid() }, data));
+  }
+  save();
+  render();
+  closePlayerModal();
+  toast('Saved');
+});
+
+document.getElementById('delete-btn').addEventListener('click', () => {
+  if (!editingId) return;
+  if (!confirm('Remove this player?')) return;
+  state.players = state.players.filter(p => p.id !== editingId);
+  save();
+  render();
+  closePlayerModal();
+  toast('Removed');
+});
+
+function openSettings() {
+  document.getElementById('s-team').value = state.team;
+  document.getElementById('s-client-id').value = state.clientId || '';
+  document.getElementById('redirect-uri-display').textContent = getRedirectUri();
+  const connStatus = document.getElementById('connection-status');
+  const connectBtn = document.getElementById('connect-btn');
+  if (tokens) {
+    connStatus.innerHTML = '<div style="color: var(--success); font-size: 13px;">✓ Connected to Spotify</div>';
+    connectBtn.textContent = 'Disconnect';
+    connectBtn.className = 'btn btn-ghost';
+    document.getElementById('device-section').style.display = 'block';
+    fetchDevices();
+  } else {
+    connStatus.innerHTML = '<div style="color: var(--text-dim); font-size: 13px;">Not connected</div>';
+    connectBtn.textContent = 'Connect Spotify';
+    connectBtn.className = 'btn btn-spotify';
+    document.getElementById('device-section').style.display = 'none';
+  }
+  document.getElementById('settings-modal').classList.add('active');
+}
+function closeSettings() {
+  document.getElementById('settings-modal').classList.remove('active');
+}
+
+document.getElementById('settings-btn').addEventListener('click', openSettings);
+document.getElementById('team-name').addEventListener('click', openSettings);
+document.getElementById('status-btn').addEventListener('click', openSettings);
+document.getElementById('s-cancel').addEventListener('click', closeSettings);
+document.getElementById('settings-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'settings-modal') closeSettings();
+});
+
+document.getElementById('s-save').addEventListener('click', () => {
+  state.team = document.getElementById('s-team').value.trim();
+  const newClientId = document.getElementById('s-client-id').value.trim();
+  if (newClientId !== state.clientId && tokens) {
+    tokens = null;
+    saveTokens();
+  }
+  state.clientId = newClientId;
+  save();
+  render();
+  updateStatus();
+  closeSettings();
+  toast('Settings saved');
+});
+
+document.getElementById('connect-btn').addEventListener('click', () => {
+  if (tokens) { disconnectSpotify(); openSettings(); }
+  else { startSpotifyAuth(); }
+});
+
+document.getElementById('refresh-devices').addEventListener('click', () => {
+  fetchDevices().then(() => toast('Devices refreshed'));
+});
+
+document.getElementById('s-reset').addEventListener('click', () => {
+  if (!confirm('Clear all players, settings, and Spotify connection? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  state = { team: '', clientId: '', selectedDeviceId: null, players: [] };
+  tokens = null;
+  render();
+  updateStatus();
+  closeSettings();
+  toast('Reset');
+});
+
+load();
+render();
+updateStatus();
+if (window.location.search.includes('code=') || window.location.search.includes('error=')) {
+  handleAuthCallback();
+}
+setInterval(() => { if (tokens) ensureValidToken(); }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
